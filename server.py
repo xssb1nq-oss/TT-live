@@ -1,8 +1,10 @@
 # Сервер-посредник: слушает TikTok LIVE и шлёт события в игру по WebSocket.
 # Запуск на Render: uvicorn server:app --host 0.0.0.0 --port $PORT
 import asyncio, json, os, time
+from pathlib import Path
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from TikTokLive import TikTokLiveClient
 from TikTokLive.events import LikeEvent, GiftEvent, FollowEvent, ShareEvent
@@ -80,6 +82,13 @@ async def lifespan(app):
         task.cancel()
 
 app = FastAPI(lifespan=lifespan)
+
+BASE_DIR = Path(__file__).resolve().parent
+
+@app.get("/", include_in_schema=False)
+async def index():
+    # Отдаём игровой интерфейс при открытии основной ссылки Render.
+    return FileResponse(BASE_DIR / "index.html")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 @app.get("/health")
